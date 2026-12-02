@@ -49,13 +49,16 @@ class LuftdatenPublic extends IPSModule
 
         $sensor_id = $this->ReadPropertyString('sensor_id');
         if ($sensor_id == '') {
-            $this->SendDebug(__FUNCTION__, '"$sensor_id" is needed', 0);
+            $this->SendDebug(__FUNCTION__, '"sensor_id" is needed', 0);
             $r[] = $this->Translate('Sensor-ID is missing');
+        } elseif (preg_match('/^[0-9]+$/', $sensor_id) !== 1) {
+            $this->SendDebug(__FUNCTION__, '"sensor_id" must be numeric', 0);
+            $r[] = $this->Translate('Sensor-ID must consist of digits only');
         }
 
         $sensors = $this->getSensors();
         if ($sensors == []) {
-            $this->SendDebug(__FUNCTION__, 'no sensorѕ defined', 0);
+            $this->SendDebug(__FUNCTION__, 'no sensors defined', 0);
             $r[] = $this->Translate('no sensors defined');
         }
 
@@ -115,7 +118,9 @@ class LuftdatenPublic extends IPSModule
         parent::MessageSink($timestamp, $senderID, $message, $data);
 
         if ($message == IPS_KERNELMESSAGE && $data[0] == KR_READY) {
-            $this->SetUpdateInterval();
+            if ($this->GetStatus() == IS_ACTIVE) {
+                $this->SetUpdateInterval();
+            }
         }
     }
 
@@ -142,9 +147,10 @@ class LuftdatenPublic extends IPSModule
         ];
 
         $formElements[] = [
-            'type'    => 'ValidationTextBox',
-            'name'    => 'sensor_id',
-            'caption' => 'Sensor-ID',
+            'type'     => 'ValidationTextBox',
+            'name'     => 'sensor_id',
+            'validate' => '^[0-9]+$',
+            'caption'  => 'Sensor-ID',
         ];
 
         $formElements[] = [
@@ -288,18 +294,26 @@ class LuftdatenPublic extends IPSModule
             return;
         }
 
-        $sensor = $jdata[0]['sensor'];
-        $got_sensor = $sensor['sensor_type']['name'];
+        $got_sensor = (string) $this->GetArrayElem($jdata, '0.sensor.sensor_type.name', '');
+        if ($got_sensor == '') {
+            $this->SendDebug(__FUNCTION__, 'missing sensor_type in ' . print_r($jdata, true), 0);
+            $msg = $this->Translate('configuration not verifiable: invalid data');
+            $this->PopupMessage($msg);
+            return;
+        }
+
+        // die API liefert den genauen Typ (z.B. PMS5003), konfiguriert wird nur die Gruppe
+        $cmp_sensor = preg_match('/^PMS[0-9]003$/', $got_sensor) === 1 ? 'PMS' : $got_sensor;
 
         $cfg_sensors = $this->getSensors();
 
         if ($cfg_sensors == []) {
             $msg = $this->TranslateFormat('configuration incomplete: no sensor configured, got: {$got_sensor}', ['{$got_sensor}' => $got_sensor]);
-        } elseif (!in_array($got_sensor, $cfg_sensors)) {
+        } elseif (in_array($cmp_sensor, $cfg_sensors) == false) {
             $s = $cfg_sensors == [] ? $this->Translate('none') : implode(',', $cfg_sensors);
             $msg = $this->TranslateFormat('configuration mismatch: got: {$got_sensor}, configured: {$cfg_sensors}', ['{$got_sensor}' => $got_sensor, '{$cfg_sensors}' => $s]);
         } elseif (count($cfg_sensors) > 1) {
-            $msg = $this->TranslateFormat('configuration improvable: too much sensorѕ configured, got: {$got_sensor}', ['{$got_sensor}' => $got_sensor]);
+            $msg = $this->TranslateFormat('configuration improvable: too much sensors configured, got: {$got_sensor}', ['{$got_sensor}' => $got_sensor]);
         } else {
             $msg = $this->TranslateFormat('configuration ok: sensor {$got_sensor}', ['{$got_sensor}' => $got_sensor]);
         }
@@ -329,20 +343,27 @@ class LuftdatenPublic extends IPSModule
         }
         $this->SendDebug(__FUNCTION__, 'jdata=' . print_r($jdata, true), 0);
 
+        // jüngsten gültigen Datensatz verwenden (Zeitstempel in UTC)
         $max_ts = 0;
-        $idx = 0;
-        for ($i = 0; $i < count($jdata); $i++) {
-            $ts = strtotime($jdata[$i]['timestamp']);
-            if ($ts > $max_ts) {
+        $sensordatavalues = null;
+        foreach ($jdata as $entry) {
+            if (is_array($entry) == false || is_array($entry['sensordatavalues'] ?? null) == false) {
+                continue;
+            }
+            $ts = strtotime((string) ($entry['timestamp'] ?? '') . ' GMT');
+            if ($ts !== false && $ts > $max_ts) {
                 $max_ts = $ts;
-                $idx = $i;
+                $sensordatavalues = $entry['sensordatavalues'];
             }
         }
+        if ($sensordatavalues === null) {
+            $this->SendDebug(__FUNCTION__, 'no valid entry found', 0);
+            $this->MaintainStatus(self::$IS_INVALIDDATA);
+            return;
+        }
 
-        $ts = strtotime($jdata[$idx]['timestamp'] . ' GMT');
-        $this->SetValue('LastTransmission', $ts);
+        $this->SetValue('LastTransmission', $max_ts);
 
-        $sensordatavalues = $jdata[$idx]['sensordatavalues'];
         $this->decodeData($sensordatavalues, false);
         $this->MaintainStatus(IS_ACTIVE);
     }
@@ -393,8 +414,9 @@ class LuftdatenPublic extends IPSModule
             $statuscode = self::$IS_INVALIDDATA;
             $err = 'empty response (unknown sensor?)';
         } else {
-            $jdata = json_decode($cdata, true);
-            if ($jdata == '') {
+            $jdata = @json_decode((string) $cdata, true);
+            if (is_array($jdata) == false || $jdata == []) {
+                $jdata = '';
                 $statuscode = self::$IS_INVALIDDATA;
                 $err = 'malformed response';
             }

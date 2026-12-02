@@ -64,10 +64,7 @@ class LuftdatenLocal extends IPSModule
         parent::MessageSink($timestamp, $senderID, $message, $data);
 
         if ($message == IPS_KERNELMESSAGE && $data[0] == KR_READY) {
-            $hook = $this->ReadPropertyString('hook');
-            if ($hook != '') {
-                $this->RegisterHook($hook);
-            }
+            $this->MaintainHook();
         }
     }
 
@@ -110,10 +107,34 @@ class LuftdatenLocal extends IPSModule
         $this->MaintainStatus(IS_ACTIVE);
 
         if (IPS_GetKernelRunlevel() == KR_READY) {
-            $hook = $this->ReadPropertyString('hook');
-            if ($hook != '') {
-                $this->RegisterHook($hook);
+            $this->MaintainHook();
+        }
+    }
+
+    // registriert den konfigurierten Hook; Hooks dieser Instanz mit anderem Pfad (z.B. nach Änderung der Eigenschaft) werden entfernt
+    private function MaintainHook()
+    {
+        $hook = $this->ReadPropertyString('hook');
+
+        $stale = false;
+        $ids = (array) IPS_GetInstanceListByModuleID('{015A6EB8-D6E5-4B93-B496-0D3F77AE9FE1}'); // WebHook Control
+        if (count($ids) > 0) {
+            $hooks = @json_decode((string) IPS_GetProperty($ids[0], 'Hooks'), true);
+            if (is_array($hooks)) {
+                foreach ($hooks as $h) {
+                    if (($h['TargetID'] ?? 0) == $this->InstanceID && ($h['Hook'] ?? '') != $hook) {
+                        $this->SendDebug(__FUNCTION__, 'stale hook ' . ($h['Hook'] ?? '') . ' found', 0);
+                        $stale = true;
+                    }
+                }
             }
+        }
+        if ($stale) {
+            $this->CleanupHook();
+        }
+
+        if ($hook != '') {
+            $this->RegisterHook($hook);
         }
     }
 
@@ -128,19 +149,27 @@ class LuftdatenLocal extends IPSModule
             die('File not found!');
         }
         if ($uri == $this->ReadPropertyString('hook')) {
+            if ($this->CheckStatus() == self::$STATUS_INVALID) {
+                $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
+                http_response_code(503);
+                die('Service unavailable');
+            }
+
             $data = file_get_contents('php://input');
             $this->SendDebug(__FUNCTION__, 'data=' . $data, 0);
 
-            $jdata = json_decode($data, true);
-            if ($jdata == '') {
+            $jdata = @json_decode((string) $data, true);
+            if ($jdata == false) {
                 $this->MaintainStatus(self::$IS_INVALIDDATA);
                 $this->SendDebug(__FUNCTION__, 'malformed data: ' . $data, 0);
-                return;
+                http_response_code(400);
+                die('Bad request');
             }
-            if (isset($jdata['sensordatavalues']) == false) {
+            if (is_array($jdata['sensordatavalues'] ?? null) == false) {
                 $this->MaintainStatus(self::$IS_INVALIDDATA);
                 $this->SendDebug(__FUNCTION__, 'malformed data: ' . print_r($jdata, true), 0);
-                return;
+                http_response_code(400);
+                die('Bad request');
             }
             $this->decodeData($jdata['sensordatavalues'], true);
             $this->SetValue('LastTransmission', time());

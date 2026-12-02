@@ -6,6 +6,7 @@
 			"__function__": "CheckConfiguration",
 			"Sensor-ID is missing": "Sensor-ID fehlt",
 			"no sensors defined": "keine Sensoren definiert",
+			"Sensor-ID must consist of digits only": "Sensor-ID darf nur aus Ziffern bestehen",
 
 			"__elements__": "",
 			"Disable instance": "Instanz deaktivieren",
@@ -26,8 +27,10 @@
 				"Konfiguration unvollständig: kein Sensor konfiguriert, empfangen: {$got_sensor}",
 			"configuration mismatch: got: {$got_sensor}, configured: {$cfg_sensors}":
 				"Konfiguration fehlerhaft: empfangen: {$got_sensor}, konfiguriert: {$cfg_sensors}",
-			"configuration improvable: too much sensorѕ configured, got: {$got_sensor}":
+			"configuration improvable: too much sensors configured, got: {$got_sensor}":
 				"Konfiguration verbesserungswürdig: zu viele Sensoren konfiguriert, empfangen: {$got_sensor}",
+			"configuration not verifiable: invalid data":
+				"Konfiguration nicht prüfbar: ungültige Daten",
 			"configuration ok: sensor {$got_sensor}":
 				"Konfiguration ok: Sensor {$got_sensor}",
 			"none": "keiner",

@@ -4,9 +4,9 @@
 			"receive data from local sensor-station": "Daten von lokaler Sensor-Station empfangen",
 
 			"__function__": "CheckConfiguration",
-            "Webhook is already used": "Webhook wird bereits verwendet",
+			"Webhook is already used": "Webhook wird bereits verwendet",
 
-			"__elemets__": "",
+			"__elements__": "",
 			"Webhook": "Webhook",
 			"installed sensors (see config-page of sensor-station)": "installierte Sensoren (siehe Konfiguration der Sensor-Station)",
 

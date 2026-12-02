@@ -35,6 +35,7 @@ trait LuftdatenLocalLib
                 break;
             case self::$IS_SERVERERROR:
             case self::$IS_HTTPERROR:
+            case self::$IS_PAGENOTFOUND:
             case self::$IS_INVALIDDATA:
                 $class = self::$STATUS_RETRYABLE;
                 break;
@@ -225,10 +226,19 @@ trait LuftdatenLocalLib
 
         $ident_map['signal'] = ['name' => 'wifi-signal', 'datatype' => 'signal'];
 
+        // erst später ergänzt, daher hier am Ende (die Position bestehender Variablen bleibt erhalten)
+        $ident_map['PMS_P0'] = ['name' => 'PM1', 'datatype' => 'pm'];
+        $ident_map['PMS_P1'] = ['name' => 'PM10', 'datatype' => 'pm'];
+        $ident_map['PMS_P2'] = ['name' => 'PM2.5', 'datatype' => 'pm'];
+        $ident_map['HTU21D_temperature'] = ['name' => 'temperature', 'datatype' => 'temperature'];
+        $ident_map['HTU21D_humidity'] = ['name' => 'humidity', 'datatype' => 'humidity'];
+        $ident_map['DS18B20_temperature'] = ['name' => 'temperature', 'datatype' => 'temperature'];
+
         // ignorieren
         $ident_map['samples'] = [];
         $ident_map['min_micro'] = [];
         $ident_map['max_micro'] = [];
+        $ident_map['interval'] = [];
 
         return $ident_map;
     }
@@ -308,10 +318,18 @@ trait LuftdatenLocalLib
         $ident_map = $this->getIdentMap();
 
         foreach ($sensordatavalues as $sensordatavalue) {
-            $ident = $sensordatavalue['value_type'];
-            $value = $sensordatavalue['value'];
-            if (!isset($ident_map[$ident])) {
-                echo "no mapping for ident $ident\n";
+            if (is_array($sensordatavalue) == false) {
+                $this->SendDebug(__FUNCTION__, 'malformed entry ' . print_r($sensordatavalue, true), 0);
+                continue;
+            }
+            $ident = (string) ($sensordatavalue['value_type'] ?? '');
+            $value = $sensordatavalue['value'] ?? '';
+            if ($ident == '') {
+                $this->SendDebug(__FUNCTION__, 'missing value_type in ' . print_r($sensordatavalue, true), 0);
+                continue;
+            }
+            if (isset($ident_map[$ident]) == false) {
+                $this->SendDebug(__FUNCTION__, 'no mapping for ident ' . $ident, 0);
                 continue;
             }
             if (!isset($ident_map[$ident]['datatype'])) {
