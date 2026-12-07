@@ -1,5 +1,12 @@
 # Versions-Historie
 
+- 1.25.1 @ 07.12.2026 11:16
+  - Neu: LuftdatenLocal: der WebHook lässt sich mit Benutzer und Passwort absichern (in der Sensor-Station bei "An eigene API senden" einzutragen); ohne Absicherung steht oben im Formular ein Hinweis
+  - Fix: LuftdatenLocal: der WebHook nimmt nur noch Daten per POST und bis zu einer Größe von 16 KB an
+  - Änderung: LuftdatenLocal: Zugangsdaten werden im Debug maskiert; im Panel „Information“ lassen sie sich für eine begrenzte Zeit einblenden
+  - interne Änderungen
+    - GitHub-Action (Style-Check) entfernt
+
 - 1.25 @ 02.12.2026 16:03
   - Fix: LuftdatenLocal: der WebHook verarbeitet Daten nur noch bei gültigem Instanz-Status (sonst HTTP 503) und überschreibt dabei keinen Fehlerstatus (z. B. "kein Sensor") mehr; fehlerhafte Daten werden mit HTTP 400 beantwortet
   - Fix: LuftdatenLocal: nach Änderung der Bezeichnung des WebHook wird der bisherige WebHook-Eintrag entfernt

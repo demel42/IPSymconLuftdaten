@@ -8,6 +8,12 @@
 
 			"__elements__": "",
 			"Webhook": "Webhook",
+			"Attention: the webhook is currently not protected by user and password and therefore accessible to anyone (e.g. via the Connect address)!":
+				"Achtung: der Webhook ist derzeit nicht durch Benutzer und Passwort abgesichert und damit für jeden erreichbar (z. B. über die Connect-Adresse)!",
+			"Access to webhook (to be entered in the sensor-station at \"Send to own API\")":
+				"Zugriff auf den Webhook (in der Sensor-Station bei \"An eigene API senden\" einzutragen)",
+			"User": "Benutzer",
+			"Password": "Passwort",
 			"installed sensors (see config-page of sensor-station)": "installierte Sensoren (siehe Konfiguration der Sensor-Station)",
 
 			"__end__": ""

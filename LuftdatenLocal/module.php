@@ -29,6 +29,8 @@ class LuftdatenLocal extends IPSModule
         $this->createGlobals();
 
         $this->RegisterPropertyString('hook', '/hook/Luftdaten');
+        $this->RegisterPropertyString('hook_user', '');
+        $this->RegisterPropertyString('hook_password', '');
 
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
@@ -138,24 +140,52 @@ class LuftdatenLocal extends IPSModule
         }
     }
 
+    private static $hook_maxlen = 16384;
+
     protected function ProcessHookData()
     {
-        $this->SendDebug(__FUNCTION__, print_r($_SERVER, true), 0);
+        $hook_user = $this->ReadPropertyString('hook_user');
+        $hook_password = $this->ReadPropertyString('hook_password');
 
-        $root = realpath(__DIR__);
-        $uri = $_SERVER['REQUEST_URI'];
+        $this->SendDebug(__FUNCTION__, '_SERVER=' . $this->MaskSecrets($_SERVER, [$hook_password]), 0);
+
+        $uri = $_SERVER['REQUEST_URI'] ?? '';
         if (substr($uri, -1) == '/') {
             http_response_code(404);
             die('File not found!');
         }
         if ($uri == $this->ReadPropertyString('hook')) {
+            if ($hook_user != '' || $hook_password != '') {
+                $auth_user = (string) ($_SERVER['PHP_AUTH_USER'] ?? '');
+                $auth_pw = (string) ($_SERVER['PHP_AUTH_PW'] ?? '');
+                if (hash_equals($hook_user, $auth_user) == false || hash_equals($hook_password, $auth_pw) == false) {
+                    $this->SendDebug(__FUNCTION__, 'authorization failed', 0);
+                    header('WWW-Authenticate: Basic Realm="Luftdaten WebHook"');
+                    http_response_code(401);
+                    die('Authorization required');
+                }
+            }
+
+            $method = $_SERVER['REQUEST_METHOD'] ?? '';
+            if ($method != 'POST') {
+                $this->SendDebug(__FUNCTION__, 'method ' . $method . ' not allowed', 0);
+                header('Allow: POST');
+                http_response_code(405);
+                die('Method not allowed');
+            }
+
             if ($this->CheckStatus() == self::$STATUS_INVALID) {
                 $this->SendDebug(__FUNCTION__, $this->GetStatusText() . ' => skip', 0);
                 http_response_code(503);
                 die('Service unavailable');
             }
 
-            $data = file_get_contents('php://input');
+            $data = (string) file_get_contents('php://input', false, null, 0, self::$hook_maxlen + 1);
+            if (strlen($data) > self::$hook_maxlen) {
+                $this->SendDebug(__FUNCTION__, 'data exceeds ' . self::$hook_maxlen . ' bytes', 0);
+                http_response_code(413);
+                die('Payload too large');
+            }
             $this->SendDebug(__FUNCTION__, 'data=' . $data, 0);
 
             $jdata = @json_decode((string) $data, true);
@@ -188,11 +218,41 @@ class LuftdatenLocal extends IPSModule
             return $formElements;
         }
 
+        $hook_unprotected = $this->ReadPropertyString('hook') != '' && ($this->ReadPropertyString('hook_user') == '' || $this->ReadPropertyString('hook_password') == '');
+        if ($hook_unprotected) {
+            $formElements[] = [
+                'type'    => 'Label',
+                'bold'    => true,
+                'caption' => 'Attention: the webhook is currently not protected by user and password and therefore accessible to anyone (e.g. via the Connect address)!'
+            ];
+        }
+
         $formElements[] = [
-            'type'     => 'ValidationTextBox',
-            'name'     => 'hook',
-            'validate' => $this->RegexpPattern('hook', true),
-            'caption'  => 'Webhook',
+            'type'     => 'ExpansionPanel',
+            'expanded' => $hook_unprotected,
+            'items'    => [
+                [
+                    'type'     => 'ValidationTextBox',
+                    'name'     => 'hook',
+                    'validate' => $this->RegexpPattern('hook', true),
+                    'caption'  => 'Webhook',
+                ],
+                [
+                    'type'    => 'Label',
+                    'caption' => 'Access to webhook (to be entered in the sensor-station at "Send to own API")'
+                ],
+                [
+                    'type'    => 'ValidationTextBox',
+                    'name'    => 'hook_user',
+                    'caption' => 'User'
+                ],
+                [
+                    'type'    => 'PasswordTextBox',
+                    'name'    => 'hook_password',
+                    'caption' => 'Password'
+                ],
+            ],
+            'caption' => 'Webhook',
         ];
 
         $formElements[] = [
@@ -267,7 +327,7 @@ class LuftdatenLocal extends IPSModule
             return $formActions;
         }
 
-        $formActions[] = $this->GetInformationFormAction();
+        $formActions[] = $this->GetInformationFormAction(true);
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;

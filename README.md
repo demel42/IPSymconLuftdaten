@@ -65,7 +65,9 @@ In dem Konfigurationsdialog müssen die Sensoren des Moduls angegeben werden, vo
 
 Es wird hierfür ein WebHook _/hook/Luftdaten_ eingerichtet. Wird die Bezeichnung des WebHook geändert, wird der bisherige Eintrag entfernt.
 
-Der WebHook nimmt nur Daten an, solange die Instanz aktiv ist (sonst Antwort mit HTTP 503); fehlerhafte Daten werden mit HTTP 400 beantwortet.
+Der WebHook nimmt nur Daten per POST an (sonst HTTP 405) und nur, solange die Instanz aktiv ist (sonst HTTP 503); fehlerhafte Daten werden mit HTTP 400 beantwortet, zu große (über 16 KB) mit HTTP 413.
+
+Der WebHook sollte mit Benutzer und Passwort abgesichert werden (Basic Auth, falsche Angaben → HTTP 401), da er sonst für jeden erreichbar ist (z. B. über die Connect-Adresse); fehlt die Absicherung, weist das Formular oben, direkt unter der Titelzeile, darauf hin.
 
 Auf der Konfigurationsseite des Sensor-Moduls muss die Datenübertragung noch parametriert werden
 
@@ -75,6 +77,8 @@ Auf der Konfigurationsseite des Sensor-Moduls muss die Datenübertragung noch pa
 | Server	           | IP-Adresse des IPS-Servers |
 | Pfad	               | _/hook/Luftdaten_ |
 | Port	               | _3777_ |
+| Benutzer             | wie in der Instanz angegeben |
+| Passwort             | wie in der Instanz angegeben |
 
 Es wird nur eine lokale Sensor-Station unterstützt.
 
@@ -119,8 +123,12 @@ Anmerkung: die Ermittlung der Messwerte wird in der jeweiligen Messstation einge
 | Eigenschaft             | Typ     | Standardwert    | Beschreibung |
 | :---------------------- | :------ | :-------------- | :----------- |
 | Webhook                 | string  | /hook/Luftdaten | Bezeichnung des Webhook, anzupassen wenn mehr als eine Instanz im Einsatz ist |
+| Benutzer                | string  |                 | optionaler Benutzer für den Zugriff auf den WebHook (dringend empfohlen) |
+| Passwort                | string  |                 | Passwort des WebHook-Benutzers |
 |                         |         |                 | |
 | installierte Sensoren   | boolean |                 | aktivieren der Typen der verbauten Sensoren |
+
+Im Panel _Information_ kann das WebHook-Passwort im Debug für eine begrenzte Zeit unmaskiert angezeigt werden (_Geheimnisse im Debug anzeigen_); standardmäßig wird es durch `***` ersetzt.
 
 ### Schaltflächen (LuftdatenPublic)
 
