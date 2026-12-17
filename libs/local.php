@@ -47,19 +47,123 @@ trait LuftdatenLocalLib
         return $class;
     }
 
+    // Definition der Variablenprofile des Moduls (auch Grundlage der Darstellungen)
+    private function ModuleVarProfile(string $ident)
+    {
+        switch ($ident) {
+            case 'Luftdaten.PM':
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' µg/m³',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => 'Snow',
+                    'associations' => [],
+                ];
+                break;
+            case 'Luftdaten.Temperatur':
+                $def = [
+                    'varType'       => VARIABLETYPE_FLOAT,
+                    'suffix'        => ' °C',
+                    'min'           => -10,
+                    'max'           => 30,
+                    'stepSize'      => 0,
+                    'digits'        => 1,
+                    'icon'          => 'Temperature',
+                    'associations'  => [],
+                    'negativeColor' => false, // Außentemperatur
+                ];
+                break;
+            case 'Luftdaten.Humidity':
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' %',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Drops',
+                    'associations' => [],
+                ];
+                break;
+            case 'Luftdaten.Pressure':
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' mbar',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Gauge',
+                    'associations' => [],
+                ];
+                break;
+            case 'Luftdaten.Noise':
+                $def = [
+                    'varType'      => VARIABLETYPE_FLOAT,
+                    'suffix'       => ' dB(A)',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 1,
+                    'icon'         => 'Speaker',
+                    'associations' => [],
+                ];
+                break;
+            case 'Luftdaten.Wifi':
+                $def = [
+                    'varType'      => VARIABLETYPE_INTEGER,
+                    'suffix'       => ' dBm',
+                    'min'          => 0,
+                    'max'          => 0,
+                    'stepSize'     => 0,
+                    'digits'       => 0,
+                    'icon'         => 'Intensity',
+                    'associations' => [],
+                ];
+                break;
+            default:
+                $def = false;
+                break;
+        }
+        return $def;
+    }
+
+    private function ModuleVarProfileNames()
+    {
+        return [
+            'Luftdaten.PM',
+            'Luftdaten.Temperatur',
+            'Luftdaten.Humidity',
+            'Luftdaten.Pressure',
+            'Luftdaten.Noise',
+            'Luftdaten.Wifi',
+        ];
+    }
+
     private function InstallVarProfiles(bool $reInstall = false)
     {
         if ($reInstall) {
             $this->SendDebug(__FUNCTION__, 'reInstall=' . $this->bool2str($reInstall), 0);
         }
 
-        $this->CreateVarProfile('Luftdaten.PM', VARIABLETYPE_FLOAT, ' µg/m³', 0, 0, 0, 1, 'Snow', [], $reInstall);
-        $this->CreateVarProfile('Luftdaten.Temperatur', VARIABLETYPE_FLOAT, ' °C', -10, 30, 0, 1, 'Temperature', [], $reInstall);
-        $this->CreateVarProfile('Luftdaten.Humidity', VARIABLETYPE_FLOAT, ' %', 0, 0, 0, 0, 'Drops', [], $reInstall);
-        $this->CreateVarProfile('Luftdaten.Pressure', VARIABLETYPE_FLOAT, ' mbar', 0, 0, 0, 0, 'Gauge', [], $reInstall);
-        $this->CreateVarProfile('Luftdaten.Noise', VARIABLETYPE_FLOAT, ' dB(A)', 0, 0, 0, 1, 'Speaker', [], $reInstall);
+        $idents = $this->ModuleVarProfileNames();
+        foreach ($idents as $ident) {
+            $def = $this->ModuleVarProfile($ident);
+            $this->CreateVarProfile($ident, $def['varType'], $def['suffix'], $def['min'], $def['max'], $def['stepSize'], $def['digits'], $def['icon'], $def['associations'], $reInstall);
+        }
+    }
 
-        $this->CreateVarProfile('Luftdaten.Wifi', VARIABLETYPE_INTEGER, ' dBm', 0, 0, 0, 0, 'Intensity', [], $reInstall);
+    // Darstellung statt Variablenprofil (aufgerufen von CommonMaintainVariable(), nur wenn Darstellungen gewählt sind)
+    private function ModuleMaintainVariable(string $ident, string $profile, bool $withAction)
+    {
+        $def = $this->ModuleVarProfile($profile);
+        if ($def == false) {
+            return null;
+        }
+        return $this->VarProfile2Presentation($def, $withAction);
     }
 
     private function getSensors()
@@ -260,7 +364,7 @@ trait LuftdatenLocalLib
         $idents = $this->getIdents($isLocal);
 
         $vpos = 1;
-        $this->MaintainVariable('LastTransmission', $this->Translate('last transmission'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true);
+        $this->CommonMaintainVariable('LastTransmission', $this->Translate('last transmission'), VARIABLETYPE_INTEGER, '~UnixTimestamp', $vpos++, true, false);
         foreach ($ident_map as $ident => $entry) {
             $this->SendDebug(__FUNCTION__, 'ident=' . $ident . ', entry=' . print_r($entry, true), 0);
             $use = in_array($ident, $idents);
@@ -271,22 +375,22 @@ trait LuftdatenLocalLib
             $datatype = $entry['datatype'];
             switch ($datatype) {
                 case 'pm':
-                    $this->MaintainVariable($ident, $this->Translate($name), VARIABLETYPE_FLOAT, 'Luftdaten.PM', $vpos++, $use);
+                    $this->CommonMaintainVariable($ident, $this->Translate($name), VARIABLETYPE_FLOAT, 'Luftdaten.PM', $vpos++, $use, false);
                     break;
                 case 'temperature':
-                    $this->MaintainVariable($ident, $this->Translate($name), VARIABLETYPE_FLOAT, 'Luftdaten.Temperatur', $vpos++, $use);
+                    $this->CommonMaintainVariable($ident, $this->Translate($name), VARIABLETYPE_FLOAT, 'Luftdaten.Temperatur', $vpos++, $use, false);
                     break;
                 case 'humidity':
-                    $this->MaintainVariable($ident, $this->Translate($name), VARIABLETYPE_FLOAT, 'Luftdaten.Humidity', $vpos++, $use);
+                    $this->CommonMaintainVariable($ident, $this->Translate($name), VARIABLETYPE_FLOAT, 'Luftdaten.Humidity', $vpos++, $use, false);
                     break;
                 case 'signal':
-                    $this->MaintainVariable($ident, $this->Translate($name), VARIABLETYPE_INTEGER, 'Luftdaten.Wifi', $vpos++, $use);
+                    $this->CommonMaintainVariable($ident, $this->Translate($name), VARIABLETYPE_INTEGER, 'Luftdaten.Wifi', $vpos++, $use, false);
                     break;
                 case 'pressure':
-                    $this->MaintainVariable($ident, $this->Translate($name), VARIABLETYPE_FLOAT, 'Luftdaten.Pressure', $vpos++, $use);
+                    $this->CommonMaintainVariable($ident, $this->Translate($name), VARIABLETYPE_FLOAT, 'Luftdaten.Pressure', $vpos++, $use, false);
                     break;
                 case 'noise':
-                    $this->MaintainVariable($ident, $this->Translate($name), VARIABLETYPE_FLOAT, 'Luftdaten.Noise', $vpos++, $use);
+                    $this->CommonMaintainVariable($ident, $this->Translate($name), VARIABLETYPE_FLOAT, 'Luftdaten.Noise', $vpos++, $use, false);
                     break;
                 default:
                     break;

@@ -35,7 +35,7 @@ class LuftdatenLocal extends IPSModule
         $this->RegisterAttributeString('UpdateInfo', json_encode([]));
         $this->RegisterAttributeString('ModuleStats', json_encode([]));
 
-        $this->InstallVarProfiles(false);
+        $this->RegisterPresentationProperty();
 
         $this->RegisterMessage(0, IPS_KERNELMESSAGE);
     }
@@ -73,6 +73,11 @@ class LuftdatenLocal extends IPSModule
     public function ApplyChanges()
     {
         parent::ApplyChanges();
+
+        // Variablenprofile nur ohne Darstellungen anlegen; vorhandene bleiben erhalten
+        if ($this->UsePresentation() == false) {
+            $this->InstallVarProfiles(false);
+        }
 
         $this->MaintainReferences();
 
@@ -311,6 +316,11 @@ class LuftdatenLocal extends IPSModule
             ],
             'caption' => 'installed sensors (see config-page of sensor-station)',
         ];
+
+        $formElements[] = $this->GetPresentationFormItem();
+
+        $formElements = array_merge($formElements, $this->GetLoggingDebugFormElements(true));
+
         return $formElements;
     }
 
@@ -321,13 +331,22 @@ class LuftdatenLocal extends IPSModule
         if ($this->GetStatus() == self::$IS_UPDATEUNCOMPLETED) {
             $formActions[] = $this->GetCompleteUpdateFormAction();
 
-            $formActions[] = $this->GetInformationFormAction();
+            $formActions[] = $this->GetInformationFormItem();
             $formActions[] = $this->GetReferencesFormAction();
 
             return $formActions;
         }
 
-        $formActions[] = $this->GetInformationFormAction(true);
+        $formActions[] = [
+            'type'      => 'ExpansionPanel',
+            'caption'   => 'Expert area',
+            'expanded'  => false,
+            'items'     => [
+                $this->GetInstallVarProfilesFormItem(),
+                $this->GetInformationFormItem(),
+            ],
+        ];
+
         $formActions[] = $this->GetReferencesFormAction();
 
         return $formActions;

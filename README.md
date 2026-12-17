@@ -1,6 +1,6 @@
 # IPSymconLuftdaten
 
-[![IPS-Version](https://img.shields.io/badge/Symcon_Version-6.2+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
+[![IPS-Version](https://img.shields.io/badge/Symcon_Version-8.0+-red.svg)](https://www.symcon.de/service/dokumentation/entwicklerbereich/sdk-tools/sdk-php/)
 ![Code](https://img.shields.io/badge/Code-PHP-blue.svg)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-green.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 
@@ -30,7 +30,7 @@ Hinweis: aus _Luftdaten.info_ wird _Sensor.community_ - wenn sich etwas relevant
 
 ## 2. Voraussetzungen
 
- - IP-Symcon ab Version 6.2<br>
+ - Symcon ab Version 8.0<br>
    Version 4.4 mit Branch _ips_4.4_ (nur noch Fehlerkorrekturen)
  - eine eigene Sensor-Station gemäß Anleitung von https://luftdaten.info oder ein ausgewählter Sensor von http://deutschland.maps.luftdaten.info.
 
@@ -115,6 +115,8 @@ keine; die Daten werden von der Sensor-Station per WebHook übergeben.
 |                         |         |                 | |
 | Sensor-ID               | string  |                 | Sensor-ID (nur Ziffern) |
 | Sensor                  | boolean |                 | aktivieren des Typs mit der o.g. Sensor-ID verknüpften Sensors |
+|                         |         |                 | |
+| Darstellungen statt Variablenprofilen verwenden | boolean | _[1]_ | ab Symcon 9.0 _[1]_ |
 
 Anmerkung: die Ermittlung der Messwerte wird in der jeweiligen Messstation eingetragen; der Standardwert sind 150s. Um also alle Messungen mitzubekommen muss man ein kürzeres Intervall wählen (daher 60s).
 
@@ -127,8 +129,15 @@ Anmerkung: die Ermittlung der Messwerte wird in der jeweiligen Messstation einge
 | Passwort                | string  |                 | Passwort des WebHook-Benutzers |
 |                         |         |                 | |
 | installierte Sensoren   | boolean |                 | aktivieren der Typen der verbauten Sensoren |
+|                         |         |                 | |
+| Darstellungen statt Variablenprofilen verwenden | boolean | _[1]_ | ab Symcon 9.0 _[1]_ |
 
-Im Panel _Information_ kann das WebHook-Passwort im Debug für eine begrenzte Zeit unmaskiert angezeigt werden (_Geheimnisse im Debug anzeigen_); standardmäßig wird es durch `***` ersetzt.
+Im Panel _Protokollierung und Debug_ kann das WebHook-Passwort im Debug für eine begrenzte Zeit unmaskiert angezeigt werden (_Geheimnisse im Debug anzeigen_); standardmäßig wird es durch `***` ersetzt.
+
+_[1]_: Darstellungen statt Variablenprofilen<br>
+Variablen erhalten statt der Variablenprofile eine Darstellung (_Wertanzeige_; Temperatur auch bei negativen Werten ohne rote Schrift), ebenso die Variablen mit Standardprofilen (`~UnixTimestamp` als _Datum/Uhrzeit_).
+Bei Darstellungen legt das Modul keine Variablenprofile an; vorhandene bleiben erhalten und lassen sich im Experten-Bereich mit „Nicht mehr benutzte Variablenprofile löschen“ entfernen (nur Profile, die keine Variable mehr verwendet; Verwendung z. B. in Skripten wird nicht geprüft).
+Voreinstellung: bei einer neu angelegten Instanz Darstellungen, bei bestehenden Instanzen weiterhin Variablenprofile. Eine eigene Darstellung bzw. ein eigenes Profil an einer Variable hat Vorrang.
 
 ### Schaltflächen (LuftdatenPublic)
 
@@ -136,6 +145,26 @@ Im Panel _Information_ kann das WebHook-Passwort im Debug für eine begrenzte Ze
 | :------------------ | :----------- |
 | Prüfe Konfiguration | ruft einen Datensatz ab und prüft die Konfiguration dagegen |
 | Aktualisiere Daten  | führt eine sofortige Aktualisierung durch |
+| Experten-Bereich    | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen, Modul-Informationen, Ressourcenverbrauch |
+
+### Schaltflächen (LuftdatenLocal)
+
+| Bezeichnung         | Beschreibung |
+| :------------------ | :----------- |
+| Experten-Bereich    | Variablenprofile erneut einrichten bzw. nicht mehr benutzte löschen, Modul-Informationen, Ressourcenverbrauch |
+
+### Variablenprofile
+
+Es werden folgende Variablenprofile angelegt (nur ohne Darstellungen, s. _[1]_):
+* Integer<br>
+Luftdaten.Wifi
+
+* Float<br>
+Luftdaten.Humidity,
+Luftdaten.Noise,
+Luftdaten.PM,
+Luftdaten.Pressure,
+Luftdaten.Temperatur
 
 ## 6. Anhang
 

@@ -1,5 +1,17 @@
 # Versions-Historie
 
+- 1.26 @ 17.12.2026 11:57
+  - Neu: optional Darstellungen statt Variablenprofilen (ab Symcon 9.0; Voreinstellung bei neuen Instanzen); bei Darstellungen werden keine Variablenprofile mehr angelegt, nicht mehr benutzte lassen sich im Experten-Bereich löschen
+  - Änderung: Konfigurationsformular: Panel „Protokollierung und Debug“ (LuftdatenLocal: WebHook-Passwort unmaskiert im Debug), Experten-Bereich mit Variablenprofilen, Modul-Informationen und Ressourcenverbrauch, Version in der Kopfzeile
+  - Änderung: Variablenprofile werden erst beim Übernehmen der Konfiguration angelegt
+  - Änderung: Mindestversion Symcon 8.0
+  - update submodule CommonStubs
+    - Darstellungen statt Variablenprofilen
+    - Formular: Panel „Protokollierung und Debug“, Modul-Informationen als Dialog und auch im Debug
+    - Darstellungen: negative Werte in roter Schrift (nicht bei dBm), Wertanzeige mit Abstufung der Einheit bzw. als Dauer
+    - Prüfung von Werten gegen die Profil-Definition auch ohne angelegtes Variablenprofil
+    - ApiCallCollect(): wechselnde Zahlen im Fehlertext von curl vereinheitlicht
+
 - 1.25.1 @ 07.12.2026 11:16
   - Neu: LuftdatenLocal: der WebHook lässt sich mit Benutzer und Passwort absichern (in der Sensor-Station bei "An eigene API senden" einzutragen); ohne Absicherung steht oben im Formular ein Hinweis
   - Fix: LuftdatenLocal: der WebHook nimmt nur noch Daten per POST und bis zu einer Größe von 16 KB an
